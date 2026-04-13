@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Supplement Stack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0b; --surface: #141416; --surface-2: #1c1c20; --surface-3: #242428;
+  --border: #2a2a30; --border-hover: #3a3a42;
+  --text: #e8e8ec; --text-2: #a0a0aa; --text-3: #6a6a74;
+  --accent: #4ade80; --accent-dim: rgba(74,222,128,0.12);
+  --amber: #fbbf24; --amber-dim: rgba(251,191,36,0.10);
+  --blue: #60a5fa; --blue-dim: rgba(96,165,250,0.10);
+  --purple: #a78bfa; --purple-dim: rgba(167,139,250,0.10);
+  --pink: #f472b6; --pink-dim: rgba(244,114,182,0.10);
+  --orange: #fb923c; --orange-dim: rgba(251,146,60,0.10);
+  --cyan: #22d3ee; --cyan-dim: rgba(34,211,238,0.10);
+  --radius: 12px; --radius-sm: 8px;
+  --font: 'DM Sans', -apple-system, sans-serif; --mono: 'JetBrains Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{font-family:var(--font);background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;overflow-x:hidden;padding-bottom:40px}
+::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+.header{position:sticky;top:0;z-index:100;background:rgba(10,10,11,0.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:16px 20px}
+.header-top{display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:18px;font-weight:700;letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
+.logo span{color:var(--amber)}
+.date-display{font-size:13px;color:var(--text-3);font-family:var(--mono)}
+.nav-link{font-size:12px;color:var(--accent);text-decoration:none;padding:6px 12px;border:1px solid var(--accent);border-radius:20px;font-weight:500;opacity:0.7;transition:opacity 0.2s}
+.nav-link:hover{opacity:1}
+
+.main{max-width:640px;margin:0 auto;padding:20px 16px}
+
+/* Streak / compliance */
+.streak-bar{display:flex;gap:4px;margin-bottom:24px;align-items:flex-end}
+.streak-day{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.streak-label{font-size:9px;color:var(--text-3);text-transform:uppercase;font-weight:600;letter-spacing:0.3px}
+.streak-dot{width:100%;height:6px;border-radius:3px;background:var(--surface-3);transition:background 0.3s}
+.streak-dot.full{background:var(--accent)}
+.streak-dot.partial{background:var(--amber)}
+.streak-dot.today{box-shadow:0 0 6px rgba(74,222,128,0.3)}
+
+.progress-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:24px;display:flex;align-items:center;gap:16px}
+.progress-ring{position:relative;width:56px;height:56px;flex-shrink:0}
+.progress-ring svg{transform:rotate(-90deg)}
+.progress-ring .bg{stroke:var(--surface-3);fill:none;stroke-width:5}
+.progress-ring .fill{fill:none;stroke-width:5;stroke-linecap:round;transition:stroke-dashoffset 0.6s ease}
+.progress-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;font-family:var(--mono)}
+.progress-info{flex:1}
+.progress-label{font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-3);font-weight:600}
+.progress-detail{font-size:14px;font-weight:600;margin-top:2px}
+.progress-sub{font-size:12px;color:var(--text-3);margin-top:2px}
+
+/* Time sections */
+.time-section{margin-bottom:28px}
+.time-header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.time-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.time-icon.morning{background:var(--amber-dim)}
+.time-icon.pre{background:var(--blue-dim)}
+.time-icon.post{background:var(--accent-dim)}
+.time-icon.bed{background:var(--purple-dim)}
+.time-icon.asneeded{background:var(--orange-dim)}
+.time-title{font-size:15px;font-weight:700;letter-spacing:-0.3px}
+.time-sub{font-size:11px;color:var(--text-3);margin-top:1px}
+
+/* Supplement card */
+.supp-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px;overflow:hidden;transition:border-color 0.2s}
+.supp-card.checked{border-color:rgba(74,222,128,0.3)}
+.supp-card.checked .supp-row{opacity:0.5}
+.supp-row{display:flex;align-items:center;padding:12px 14px;gap:12px}
+.supp-check{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;flex-shrink:0;color:transparent;font-size:14px}
+.supp-check.done{background:var(--accent);border-color:var(--accent);color:var(--bg)}
+.supp-info{flex:1;min-width:0}
+.supp-name{font-size:14px;font-weight:600;letter-spacing:-0.2px}
+.supp-dose{font-size:12px;color:var(--text-2);margin-top:2px;font-family:var(--mono)}
+.supp-expand-btn{width:24px;height:24px;display:flex;align-items:center;justify-content:center;color:var(--text-3);cursor:pointer;flex-shrink:0;transition:transform 0.2s}
+.supp-card.open .supp-expand-btn{transform:rotate(180deg)}
+.supp-detail{display:none;padding:0 14px 14px;padding-left:54px}
+.supp-card.open .supp-detail{display:block}
+.supp-note{font-size:12px;line-height:1.6;color:var(--text-2);padding:10px 12px;background:var(--surface-2);border-radius:var(--radius-sm);margin-bottom:8px}
+.supp-note strong{color:var(--text);font-weight:600}
+.supp-evidence{font-size:11px;line-height:1.5;color:var(--text-3);padding:8px 12px;background:var(--surface-2);border-radius:var(--radius-sm);border-left:3px solid var(--accent)}
+.supp-evidence::before{content:'📊 ';font-size:10px}
+.supp-tag{display:inline-block;font-size:9px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-left:8px;vertical-align:middle}
+.tag-t1{background:var(--accent-dim);color:var(--accent)}
+.tag-t2{background:var(--cyan-dim);color:var(--cyan)}
+
+/* Onboarding schedule */
+.onboard-section{margin-bottom:24px}
+.onboard-title{font-size:15px;font-weight:700;margin-bottom:12px}
+.onboard-week{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:6px}
+.onboard-wk{font-size:11px;font-weight:700;color:var(--accent);font-family:var(--mono);width:44px;flex-shrink:0}
+.onboard-add{font-size:13px;color:var(--text-2)}
+.onboard-add strong{color:var(--text)}
+.onboard-week.active{border-color:var(--accent);background:var(--accent-dim)}
+
+/* Tabs */
+.tab-bar{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:3px;margin-bottom:20px}
+.tab-btn{flex:1;padding:8px;text-align:center;font-size:12px;font-weight:500;color:var(--text-3);cursor:pointer;border-radius:var(--radius-sm);transition:all 0.15s}
+.tab-btn.active{background:var(--surface-3);color:var(--text)}
+.tab-content{display:none}.tab-content.active{display:block}
+
+/* Cost summary */
+.cost-bar{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap}
+.cost-item{flex:1;min-width:80px;text-align:center;padding:10px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm)}
+.cost-label{font-size:9px;text-transform:uppercase;letter-spacing:0.3px;color:var(--text-3);font-weight:600;margin-bottom:4px}
+.cost-value{font-size:16px;font-weight:700;font-family:var(--mono);color:var(--amber)}
+.cost-value.total{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top">
+    <div class="logo">STACK <span>PRO</span></div>
+    <div class="date-display" id="dateDisplay"></div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="tab-bar">
+    <div class="tab-btn active" onclick="switchTab('daily')">Daily Protocol</div>
+    <div class="tab-btn" onclick="switchTab('guide')">Guide & Timing</div>
+  </div>
+
+  <!-- DAILY TAB -->
+  <div class="tab-content active" id="tab-daily">
+    <div class="progress-card">
+      <div class="progress-ring">
+        <svg width="56" height="56" viewBox="0 0 56 56">
+          <circle class="bg" cx="28" cy="28" r="24"/>
+          <circle class="fill" id="progressFill" cx="28" cy="28" r="24" stroke="var(--accent)"
+            stroke-dasharray="150.8" stroke-dashoffset="150.8"/>
+        </svg>
+        <div class="progress-pct" id="progressPct">0%</div>
+      </div>
+      <div class="progress-info">
+        <div class="progress-label">Today's Compliance</div>
+        <div class="progress-detail" id="progressDetail">0 / 0 taken</div>
+        <div class="progress-sub" id="progressSub">Complete your stack</div>
+      </div>
+    </div>
+
+    <div class="streak-bar" id="streakBar"></div>
+
+    <div id="dailyContent"></div>
+  </div>
+
+  <!-- GUIDE TAB -->
+  <div class="tab-content" id="tab-guide">
+    <div class="cost-bar">
+      <div class="cost-item"><div class="cost-label">Tier 1</div><div class="cost-value">~$95</div></div>
+      <div class="cost-item"><div class="cost-label">Tier 2</div><div class="cost-value">~$64</div></div>
+      <div class="cost-item"><div class="cost-label">Monthly</div><div class="cost-value total">~$159</div></div>
+    </div>
+
+    <div class="onboard-section">
+      <div class="onboard-title">Stagger Schedule — Don't Start All At Once</div>
+      <div class="onboard-week" id="ob1"><div class="onboard-wk">WK 1</div><div class="onboard-add"><strong>Vitamin D3 + K2</strong> — morning with food</div></div>
+      <div class="onboard-week" id="ob2"><div class="onboard-wk">WK 2</div><div class="onboard-add">Add <strong>Magnesium Glycinate</strong> — bedtime</div></div>
+      <div class="onboard-week" id="ob3"><div class="onboard-wk">WK 3</div><div class="onboard-add">Add <strong>Omega-3 (EPA+DHA)</strong> — with meals</div></div>
+      <div class="onboard-week" id="ob4"><div class="onboard-wk">WK 4</div><div class="onboard-add">Add <strong>L-Theanine + Glycine</strong> — bedtime</div></div>
+      <div class="onboard-week" id="ob5"><div class="onboard-wk">WK 5</div><div class="onboard-add">Add <strong>Ashwagandha KSM-66</strong></div></div>
+      <div class="onboard-week" id="ob6"><div class="onboard-wk">WK 6</div><div class="onboard-add">Add <strong>Melatonin</strong> — start at 0.5 mg</div></div>
+    </div>
+
+    <div class="time-section">
+      <div class="time-header"><div class="time-icon morning">☀️</div><div><div class="time-title">Morning Protocol</div><div class="time-sub">With breakfast / largest fat-containing meal</div></div></div>
+      <div class="supp-note" style="margin-left:0">
+        <strong>Vitamin D + K2:</strong> Take with fats for absorption. D3 requires magnesium as a cofactor (you're taking that at night — synergistic).<br><br>
+        <strong>Caffeine + L-Theanine:</strong> The most evidence-based nootropic combo. Theanine smooths out caffeine jitters and improves focused attention. 2:1 ratio (200mg theanine : 100mg caffeine) is the sweet spot.<br><br>
+        <strong>Omega-3:</strong> Split dose AM/PM with fat-containing meals. Use TG or rTG form, not ethyl esters.<br><br>
+        <strong>Ashwagandha:</strong> Split 300mg morning + 300mg evening, or take 600mg once. Benefits build over 8+ weeks. Get a thyroid panel at baseline.
+      </div>
+    </div>
+
+    <div class="time-section">
+      <div class="time-header"><div class="time-icon bed">🌙</div><div><div class="time-title">Bedtime Protocol</div><div class="time-sub">30–60 minutes before sleep</div></div></div>
+      <div class="supp-note" style="margin-left:0">
+        <strong>Magnesium Glycinate (300–400mg):</strong> The glycine component lowers core body temperature via NMDA receptors — a physiological sleep signal. High bioavailability, no GI issues. Avoid oxide form.<br><br>
+        <strong>Glycine (3g):</strong> Dissolve in water. Same temperature mechanism, stacks with magnesium glycinate. Cheapest supplement in the stack at ~$4/mo.<br><br>
+        <strong>L-Theanine (200–400mg):</strong> Increases alpha waves for "relaxed alertness" transitioning to sleep. Not a sedative — works through anxiolysis.<br><br>
+        <strong>Melatonin (0.5–3mg):</strong> Start at 0.5mg. Peak efficacy at 3–5mg per 2024 dose-response meta-analysis. No tolerance or dependency. No endogenous suppression.<br><br>
+        <strong>Ashwagandha (300mg):</strong> Second dose if splitting. Cortisol reduction supports overnight recovery.
+      </div>
+    </div>
+
+    <div class="time-section">
+      <div class="time-header"><div class="time-icon asneeded">⚡</div><div><div class="time-title">Important Notes</div></div></div>
+      <div class="supp-note" style="margin-left:0">
+        <strong>Caffeine cutoff:</strong> No caffeine within 6 hours of sleep. If you train evenings, skip pre-workout caffeine or use ≤100mg. Sleep > training buzz.<br><br>
+        <strong>Creatine:</strong> 5g/day, any time. You're already saturated. Take with post-workout shake for convenience.<br><br>
+        <strong>Protein:</strong> 2.0–2.4 g/kg/day across 3–4 meals. 30–40g per meal minimum. Include 30–40g pre-sleep (whey is fine, casein not required).<br><br>
+        <strong>Get tested after 3 months:</strong> Vitamin D blood level (target 40–60 ng/mL) and thyroid panel (for ashwagandha safety check).
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPPS = [
+  {
+    time: 'morning', timeLabel: 'Morning', timeSub: 'With breakfast', icon: '☀️', iconCls: 'morning',
+    items: [
+      { id: 'vitd', name: 'Vitamin D3 + K2', dose: '4,000–5,000 IU D3 + 100–200 mcg K2', tier: 1,
+        note: 'Take with your largest fat-containing meal for absorption.',
+        evidence: 'Sowah 2017: indoor workers avg 40.6 nmol/L vs 66.7 outdoor. Zhang 2019: supplementation significantly improved lower-limb strength. Martineau IPD meta-analysis (n=10,933): 12% reduced respiratory infection risk, 70% in severely deficient.' },
+      { id: 'caff', name: 'Caffeine + L-Theanine', dose: '100–200 mg caffeine + 200 mg theanine', tier: 1,
+        note: 'Best nootropic stack. Skip if within 6 hrs of sleep. For cognitive work, not pre-workout.',
+        evidence: 'Guest 2021 ISSN: caffeine among strongest ergogenic aids. Haskell 2008: 50mg caff + 100mg theanine improved attention, reduced distraction. 2024 meta-analysis: combo improves reaction time (SMD=−0.48) and attention switching.' },
+      { id: 'omega_am', name: 'Omega-3 (EPA+DHA)', dose: '1–1.5g EPA+DHA (half daily dose)', tier: 2,
+        note: 'TG or rTG form. Take with fat-containing food. IFOS-certified.',
+        evidence: '2025 RCT: 8 weeks significantly reduced CRP and IL-6. Anti-inflammatory recovery support during deficit — won\'t build muscle but supports the recovery bottleneck.' },
+      { id: 'ashw_am', name: 'Ashwagandha KSM-66', dose: '300 mg', tier: 2,
+        note: 'Morning dose (half of 600mg daily). Benefits build over 8+ weeks.',
+        evidence: '2024 meta-analysis (15 RCTs, n=873): cortisol −2.36 units (p<0.0001). Chandrasekhar 2012: ~27% cortisol reduction at 600mg/day. Get thyroid panel at baseline.' },
+    ]
+  },
+  {
+    time: 'post', timeLabel: 'Post-Training', timeSub: 'With dinner', icon: '🏋️', iconCls: 'post',
+    items: [
+      { id: 'creatine', name: 'Creatine Monohydrate', dose: '5g', tier: 1,
+        note: 'With post-workout shake or dinner. Any time works — this is just convenient.',
+        evidence: 'ISSN 2017: 500+ studies, safe across 680+ trials. During deficit: one study showed 0.3 kg lean mass loss vs 1.6 kg in control. Expect 1–2 kg water weight.' },
+      { id: 'omega_pm', name: 'Omega-3 (EPA+DHA)', dose: '1–1.5g EPA+DHA (second half)', tier: 2,
+        note: 'Second dose with dinner. Splitting AM/PM improves absorption.',
+        evidence: 'Dyerberg 2010: TG form shows ~50% higher plasma levels than ethyl esters.' },
+      { id: 'protein', name: 'Whey Protein', dose: '30–40g (with meal)', tier: 1,
+        note: 'Part of your 2.0–2.4 g/kg daily target. Post-training meal within 1–2 hours.',
+        evidence: 'Macnaughton 2016: 40g whey stimulated ~20% greater MPS than 20g after whole-body training. Trommelen 2023: 100g produced greater anabolic response than 25g — no per-meal cap.' },
+    ]
+  },
+  {
+    time: 'bed', timeLabel: 'Bedtime', timeSub: '30–60 min before sleep', icon: '🌙', iconCls: 'bed',
+    items: [
+      { id: 'mag', name: 'Magnesium Glycinate', dose: '300–400 mg elemental', tier: 1,
+        note: 'Glycine component lowers core temp via NMDA receptors. Synergistic with Vitamin D.',
+        evidence: 'Zhang 2022 meta-analysis: improves insomnia symptoms. 2024 RCT (Mg L-threonate): improved objective sleep quality. ~50% of adults deficient. Exercise + deficit + stress = high-risk.' },
+      { id: 'glycine', name: 'Glycine', dose: '3g powder (dissolve in water)', tier: 2,
+        note: 'Unique sleep mechanism: peripheral vasodilation → core temp drop. No cognitive impairment.',
+        evidence: 'Yamadera 2007, Bannai 2012: improved subjective sleep quality and next-day cognition. Also provides collagen substrate and creatine precursor. Best cost-effectiveness: ~$4/mo.' },
+      { id: 'thean_pm', name: 'L-Theanine', dose: '200–400 mg', tier: 2,
+        note: 'Increases alpha waves for calm transition to sleep. Not a sedative — works via anxiolysis.',
+        evidence: 'Hidese 2019: 200mg/day for 4 weeks reduced anxiety (p=0.006) and improved sleep (p=0.013). 2025 systematic review (13 trials): 200–450mg/day safe and effective for sleep.' },
+      { id: 'ashw_pm', name: 'Ashwagandha KSM-66', dose: '300 mg', tier: 2,
+        note: 'Evening dose. Cortisol reduction supports overnight recovery.',
+        evidence: 'Wankhede 2015: strength and lean mass gains (but in untrained subjects ⚠️). 12-month safety study 2025: no adverse effects at 600mg/day.' },
+      { id: 'melat', name: 'Melatonin', dose: '0.5–3 mg (start low)', tier: 2,
+        note: 'Start at 0.5mg, increase only if needed. No tolerance or dependency.',
+        evidence: 'Ferracioli-Oda 2013 meta-analysis: −7 min sleep latency, +8 min total sleep, improved quality. 2024 dose-response: peak efficacy at 3–5mg. 2026 meta-analysis: reduced muscle damage biomarkers.' },
+    ]
+  },
+];
+
+const TODAY = new Date().toISOString().slice(0,10);
+
+function getKey(id) { return `supp_${TODAY}_${id}`; }
+function isDone(id) { return localStorage.getItem(getKey(id)) === '1'; }
+function toggleSupp(id, btn) {
+  const done = !isDone(id);
+  localStorage.setItem(getKey(id), done ? '1' : '0');
+  btn.classList.toggle('done', done);
+  btn.closest('.supp-card').classList.toggle('checked', done);
+  updateProgress();
+}
+function togDetail(el) { el.closest('.supp-card').classList.toggle('open'); }
+
+function getAllIds() { return SUPPS.flatMap(s => s.items.map(i => i.id)); }
+
+function updateProgress() {
+  const ids = getAllIds();
+  const done = ids.filter(id => isDone(id)).length;
+  const total = ids.length;
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('progressDetail').textContent = `${done} / ${total} taken`;
+  const circ = document.getElementById('progressFill');
+  const offset = 150.8 - (150.8 * pct / 100);
+  circ.style.strokeDashoffset = offset;
+  if (pct === 100) {
+    circ.style.stroke = 'var(--accent)';
+    document.getElementById('progressSub').textContent = 'All done for today ✓';
+  } else if (pct > 50) {
+    circ.style.stroke = 'var(--accent)';
+    document.getElementById('progressSub').textContent = 'Keep going';
+  } else {
+    circ.style.stroke = 'var(--amber)';
+    document.getElementById('progressSub').textContent = 'Complete your stack';
+  }
+  updateStreak();
+}
+
+function updateStreak() {
+  const bar = document.getElementById('streakBar');
+  const ids = getAllIds();
+  const total = ids.length;
+  let html = '';
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    const ds = d.toISOString().slice(0,10);
+    const dayName = d.toLocaleDateString('en', { weekday: 'short' }).slice(0,2);
+    const done = ids.filter(id => localStorage.getItem(`supp_${ds}_${id}`) === '1').length;
+    const ratio = done / total;
+    let cls = '';
+    if (ratio >= 0.9) cls = 'full';
+    else if (ratio >= 0.4) cls = 'partial';
+    if (i === 0) cls += ' today';
+    html += `<div class="streak-day"><div class="streak-label">${dayName}</div><div class="streak-dot ${cls}"></div></div>`;
+  }
+  bar.innerHTML = html;
+}
+
+function renderDaily() {
+  let html = '';
+  SUPPS.forEach(section => {
+    html += `<div class="time-section"><div class="time-header"><div class="time-icon ${section.iconCls}">${section.icon}</div><div><div class="time-title">${section.timeLabel}</div><div class="time-sub">${section.timeSub}</div></div></div>`;
+    section.items.forEach(item => {
+      const done = isDone(item.id);
+      const tierCls = item.tier === 1 ? 'tag-t1' : 'tag-t2';
+      const tierLabel = item.tier === 1 ? 'Tier 1' : 'Tier 2';
+      html += `
+        <div class="supp-card ${done ? 'checked' : ''}">
+          <div class="supp-row">
+            <button class="supp-check ${done ? 'done' : ''}" onclick="toggleSupp('${item.id}',this)">✓</button>
+            <div class="supp-info" onclick="togDetail(this)">
+              <div class="supp-name">${item.name}<span class="supp-tag ${tierCls}">${tierLabel}</span></div>
+              <div class="supp-dose">${item.dose}</div>
+            </div>
+            <div class="supp-expand-btn" onclick="togDetail(this)">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 6L8 10L12 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </div>
+          </div>
+          <div class="supp-detail">
+            <div class="supp-note">${item.note}</div>
+            <div class="supp-evidence">${item.evidence}</div>
+          </div>
+        </div>`;
+    });
+    html += '</div>';
+  });
+  document.getElementById('dailyContent').innerHTML = html;
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (id==='daily'?i===0:i===1)));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// Date display
+const now = new Date();
+document.getElementById('dateDisplay').textContent = now.toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' });
+
+renderDaily();
+updateProgress();
+</script>
+</body>
+</html>
